@@ -1,0 +1,34 @@
+# Hardware profile: NVIDIA Jetson Orin Nano Super (Ampere, compute capability 8.7 = sm_87, 8 GB shared).
+# Load with robot_skin.train.load_hw_profile("orin_nano"); not auto-detected -> pass --hardware orin_nano.
+# Effective batch (batch_size x grad_accum) matches the other GPU profiles (512/1024/512/256/128).
+# Smoke runs override grad_accum=1. Verified env: JetPack 7.2.2 / L4T R39.2.2 / CUDA 13.2 / torch 2.12.0+cu132.
+name: orin_nano
+gpu:
+  vendor: nvidia
+  model: Jetson Orin Nano Super
+  arch: ampere
+  compute_capability: [8, 7]
+  memory_gb: 8              # CPU/GPU shared (UMA); not dedicated VRAM
+  bf16: true                # hardware capability; actual AMP use needs separate validation
+  min_torch_cuda: "13.2"
+
+train:
+  device: cuda
+  precision: fp32
+  tf32: false
+  compile: false
+  num_workers: 0
+  pin_memory: false
+
+suggest:
+  imu_pose: {batch_size: 32, grad_accum: 16}
+  baseline: {batch_size: 64, grad_accum: 16}
+  contact:  {batch_size: 32, grad_accum: 16}
+  pretrain: {batch_size: 16, grad_accum: 16}
+  vtla:     {batch_size: 4, grad_accum: 32}
+
+env: {}
+
+notes: >-
+  Orin Nano 8GB UMA profile. Explicit GPU device, FP32 baseline, conservative batches.
+  AMP and torch.compile require separate validation.
