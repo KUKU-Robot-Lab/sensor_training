@@ -478,10 +478,11 @@ def run_pipeline(processed_root: str | Path, out: str | Path, *, stages: Sequenc
     if not processed.is_dir():
         raise FileNotFoundError(f"processed root {processed} does not exist (run `python -m robot_skin preprocess`)")
     hardware = hardware if hardware is not None else defaults.get("hardware")
-    export_profile_env(hardware)
+    prof = export_profile_env(hardware)
     per_stage = _stage_overrides(_parse_items(overrides or ()), sel)
     cfg_paths = _stage_configs(configs, defaults)
-    dist = init_distributed()                          # no-op without torchrun
+    hw_device = ((prof or {}).get("train") or {}).get("device")
+    dist = init_distributed(device=hw_device)          # no-op without torchrun
 
     # ── one splits.json for every stage ────────────────────────────────
     scfg = {**(pcfg.get("splits") or {}), **dict(split_cfg or {})}

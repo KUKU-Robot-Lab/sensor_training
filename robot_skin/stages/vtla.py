@@ -586,7 +586,7 @@ def run(cfg: Mapping[str, Any] | None = None) -> dict:
         train_tf, eval_tf = build_transforms(cfg.get("image") or {}, encoder=model.vision_encoder)
         if cfg["vision"].get("cache_features"):
             from ..vision.feature_cache import cache_features
-            dist = init_distributed()
+            dist = init_distributed(device=t_train.get("device"))
             cache_key = f"{model.vision_encoder.cache_key}_{_weights_hash(model.vision_encoder)}"
             if dist.is_main:
                 want_cpu = str(t_train.get("device", "auto")) == "cpu"

@@ -280,7 +280,7 @@ def run(cfg: Mapping[str, Any] | None = None) -> dict:
     # ── 2. z / levels for every episode (rank 0 writes; all ranks need them for the detector) ──
     from ..train.distributed import barrier, init_distributed
 
-    dist = init_distributed()
+    dist = init_distributed(device=cfg["train"].get("device"))
     targets = [e for e in usable if e.meta.dataset in pred_sets or e.meta.dataset in train_sets]
     for ep in targets:
         if ep.meta.n_taxels != cal.n_taxels:

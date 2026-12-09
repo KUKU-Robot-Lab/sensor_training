@@ -68,12 +68,15 @@ def is_dist_initialized() -> bool:
     return dist.is_available() and dist.is_initialized()
 
 
-def init_distributed(backend: str | None = None, timeout_s: float = 1800.0) -> DistInfo:
+def init_distributed(backend: str | None = None, timeout_s: float = 1800.0,
+                     device: str | None = None) -> DistInfo:
     """Initialise the default process group from ``torchrun`` env vars.
 
     No-op (single-process :class:`DistInfo`) when ``WORLD_SIZE`` is unset or 1. Idempotent: if
     a group already exists its coordinates are returned. ``backend`` defaults to ``nccl`` when
     CUDA is available, else ``gloo``; with NCCL the current CUDA device is set to ``LOCAL_RANK``.
+    ``device`` is the run's ``train.device``: ``"cpu"`` forces ``gloo`` even when CUDA is visible
+    (a CPU run on a 1-GPU host would otherwise die in ``set_device(local_rank >= 1)``).
     """
     world = _env_int("WORLD_SIZE", 1) or 1
     local_rank = _env_int("LOCAL_RANK", 0) or 0
@@ -91,7 +94,8 @@ def init_distributed(backend: str | None = None, timeout_s: float = 1800.0) -> D
     rank = _env_int("RANK")
     assert rank is not None
     if backend is None:
-        backend = "nccl" if torch.cuda.is_available() else "gloo"
+        cpu_run = str(device or "auto").strip().lower() == "cpu"
+        backend = "nccl" if torch.cuda.is_available() and not cpu_run else "gloo"
     if backend == "nccl":
         if not torch.cuda.is_available():
             raise RuntimeError("backend 'nccl' requires CUDA; use backend='gloo' on CPU")

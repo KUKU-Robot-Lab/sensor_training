@@ -273,6 +273,23 @@ def test_init_distributed_requires_torchrun_env(no_dist_env):
         init_distributed()
 
 
+@pytest.mark.parametrize("cuda,device,backend", [(True, "cpu", "gloo"), (True, " CPU ", "gloo"),
+                                                 (True, "auto", "nccl"), (True, None, "nccl"),
+                                                 (False, "auto", "gloo")])
+def test_init_distributed_backend_follows_device(no_dist_env, cuda, device, backend):
+    """A ``cpu`` run must not pick NCCL (``set_device(local_rank >= 1)`` kills rank 1 on a 1-GPU host)."""
+    for k, v in (("WORLD_SIZE", "2"), ("RANK", "1"), ("LOCAL_RANK", "1"),
+                 ("MASTER_ADDR", "127.0.0.1"), ("MASTER_PORT", "1")):
+        no_dist_env.setenv(k, v)
+    seen: dict = {}
+    no_dist_env.setattr(torch.cuda, "is_available", lambda: cuda)
+    no_dist_env.setattr(torch.cuda, "set_device", lambda i: seen.setdefault("set_device", i))
+    no_dist_env.setattr(torch.distributed, "init_process_group",
+                        lambda **kw: seen.setdefault("backend", kw["backend"]))
+    assert init_distributed(device=device).backend == backend == seen["backend"]
+    assert ("set_device" in seen) == (backend == "nccl")
+
+
 def test_distinfo_is_main_defaults_to_rank_zero():
     assert DistInfo().is_main is True and not DistInfo().distributed
     assert DistInfo(rank=1, world_size=2).is_main is False

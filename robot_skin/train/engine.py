@@ -459,7 +459,7 @@ class Trainer:
         self.collate_fn = collate_fn
         self.extra_state = extra_state
         self.callbacks = list(callbacks)
-        self.dist = dist_info if dist_info is not None else init_distributed()
+        self.dist = dist_info if dist_info is not None else init_distributed(device=c.device)
         seed_everything(c.seed + self.dist.rank, c.deterministic)
 
         self.device = resolve_device(c.device,
